@@ -2,6 +2,8 @@
 
 A budget app for Android. Type an amount, pick a category, and the expense is saved. All data stays on the phone and there is no account.
 
+**[Try it in your browser](https://bobothemomo.github.io/pursebook/)** or [download the APK](https://bobothemomo.github.io/pursebook/Pursebook.apk).
+
 ![Pursebook running with sample data](docs/preview.png)
 
 ## What it does
@@ -17,7 +19,7 @@ A budget app for Android. Type an amount, pick a category, and the expense is sa
 
 ## Try it
 
-`docs/` holds a small website: a page with the app running on sample data, and the APK to download. To open it on your computer:
+The [live page](https://bobothemomo.github.io/pursebook/) runs the app on sample data and is served from `docs/`. To open it on your computer:
 
 ```
 npm install
