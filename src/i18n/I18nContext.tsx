@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
-import { LanguageCode, CurrencyConfig, SUPPORTED_CURRENCIES, getTranslations, TranslationKeys } from './translations';
+import { LanguageCode, CurrencyConfig, SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, getTranslations, TranslationKeys } from './translations';
 import { setTextLanguage } from './text';
 
 const STORAGE_KEY_LANG = 'pursebook_language_v4';
@@ -7,6 +7,10 @@ const STORAGE_KEY_CURRENCY = 'pursebook_currency_v4';
 
 function loadLanguage(): LanguageCode {
   try {
+    // A page that embeds the demo can ask for its own language
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.has('demo') && SUPPORTED_LANGUAGES.find((l) => l.code === params.get('lang'));
+    if (asked) return asked.code;
     const saved = localStorage.getItem(STORAGE_KEY_LANG);
     if (saved && ['tr', 'en', 'es', 'fr', 'zh', 'hi'].includes(saved)) {
       return saved as LanguageCode;
