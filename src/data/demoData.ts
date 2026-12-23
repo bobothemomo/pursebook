@@ -1,5 +1,6 @@
 import { CreditCard, InvestmentAsset, InvestmentTransaction, RecurringExpense, Transaction } from '../types';
 import {
+  saveBudget,
   saveCards,
   saveInitialCashBalance,
   saveInvestmentAssets,
@@ -9,7 +10,8 @@ import {
 } from '../utils/storage';
 import { DEFAULT_INVESTMENT_ASSETS } from './initialData';
 
-const SEEDED_KEY = 'pursebook_demo_seeded';
+const SEEDED_KEY = 'pursebook_demo_2';
+const OLD_SEEDED_KEY = 'pursebook_demo_seeded';
 const MONTHS = 5;
 
 type Entry = [day: number, amount: number, categoryId: string, source: 'cash' | 'card-main' | 'card-travel', note: string];
@@ -36,17 +38,18 @@ const MONTHLY: Entry[] = [
   [28, 14.2, 'cat-food', 'cash', 'Takeaway'],
 ];
 
-/** Fills an empty app with sample data for the web preview. Runs once and never touches existing data. */
+/** Fills an empty app with sample data for the web preview. Runs once and only replaces the sample data of version 1. */
 export function seedDemoData() {
-  if (localStorage.getItem(SEEDED_KEY) || localStorage.getItem('pursebook_transactions_v5')) return;
+  const hasOwnData = localStorage.getItem('pursebook_transactions_v5') && !localStorage.getItem(OLD_SEEDED_KEY);
+  if (localStorage.getItem(SEEDED_KEY) || hasOwnData) return;
 
   const now = new Date();
   const at = (monthsAgo: number, day: number, hour = 12) =>
     new Date(now.getFullYear(), now.getMonth() - monthsAgo, day, hour, 15);
 
   const cards: CreditCard[] = [
-    { id: 'card-main', name: 'Everyday Card', cardNetwork: 'visa', last4: '4821', limit: 4000, cutoffDay: 20, dueDayOffsetDays: 10, color: 'from-blue-700 via-indigo-900 to-slate-950' },
-    { id: 'card-travel', name: 'Travel Card', cardNetwork: 'mastercard', last4: '7306', limit: 2500, cutoffDay: 5, dueDayOffsetDays: 12, color: 'from-emerald-700 via-teal-800 to-slate-900' },
+    { id: 'card-main', name: 'Everyday Card', cardNetwork: 'visa', last4: '4821', limit: 4000, cutoffDay: 20, dueDayOffsetDays: 10, color: '#5c1f50' },
+    { id: 'card-travel', name: 'Travel Card', cardNetwork: 'mastercard', last4: '7306', limit: 2500, cutoffDay: 5, dueDayOffsetDays: 12, color: '#10513d' },
   ];
 
   const transactions: Transaction[] = [];
@@ -75,10 +78,6 @@ export function seedDemoData() {
       });
     });
 
-    if (monthsAgo > 0) {
-      add(at(monthsAgo - 1, 1, 10), { type: 'card_payment', amount: 380, categoryId: 'card_payment', sourceType: 'cash_bank', creditCardId: 'card-main', note: 'Card payment' });
-      add(at(monthsAgo - 1, 1, 11), { type: 'card_payment', amount: 130, categoryId: 'card_payment', sourceType: 'cash_bank', creditCardId: 'card-travel', note: 'Card payment' });
-    }
   }
 
   // A laptop bought last month in six installments, four of them still to come
@@ -98,6 +97,22 @@ export function seedDemoData() {
       installmentTotal: 6,
       originalTransactionAmount: 900,
     });
+  }
+
+  // Every statement is paid on its due date, up to today
+  for (const card of cards) {
+    let paid = 0;
+    for (let monthsAgo = MONTHS - 1; monthsAgo >= 0; monthsAgo--) {
+      const cutoff = at(monthsAgo, card.cutoffDay + 1, 0);
+      const due = at(monthsAgo, card.cutoffDay + card.dueDayOffsetDays, 10);
+      const owed = transactions
+        .filter((t) => t.type === 'expense' && t.creditCardId === card.id && new Date(t.date) < cutoff)
+        .reduce((sum, t) => sum + t.amount, 0);
+      const amount = Math.round((owed - paid) * 100) / 100;
+      if (amount <= 0 || due > now) continue;
+      paid += amount;
+      add(due, { type: 'card_payment', amount, categoryId: 'card_payment', sourceType: 'cash_bank', creditCardId: card.id });
+    }
   }
 
   const holdings: Record<string, { invested: number; value: number }> = {
@@ -136,5 +151,6 @@ export function seedDemoData() {
   saveInvestmentTransactions(investmentTransactions);
   saveRecurringExpenses(recurring);
   saveInitialCashBalance(1800);
+  saveBudget({ monthly: 2400, byCategory: { 'cat-groceries': 320, 'cat-food': 120, 'cat-transport': 110, 'cat-coffee': 25 } });
   localStorage.setItem(SEEDED_KEY, '1');
 }

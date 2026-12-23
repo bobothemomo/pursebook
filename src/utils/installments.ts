@@ -1,4 +1,4 @@
-import { tt, dateLocale } from '../i18n/text';
+import { dateLocale } from '../i18n/text';
 import { Transaction } from '../types';
 
 /**
@@ -162,16 +162,13 @@ export function splitTransactionIntoInstallments(
     const monthOffset = options.startNextMonth ? i : i - 1;
     const instDate = addMonthsSafe(baseDate, monthOffset);
     const amount = i === 1 ? Number((monthlyBase + remainder).toFixed(2)) : monthlyBase;
-    const noteWithTag = cleanBaseNote
-      ? `${cleanBaseNote} (${i}/${count})`
-      : tt('Installment {n}/{total}', { n: i, total: count });
 
     transactions.push({
       ...originalTx,
       id: `tx-inst-${Date.now()}-${i}-${Math.random().toString(36).substr(2, 4)}`,
       amount,
       date: instDate.toISOString(),
-      note: noteWithTag,
+      note: cleanBaseNote || undefined,
       createdAt: new Date().toISOString(),
       installmentGroupId: groupId,
       installmentNumber: i,

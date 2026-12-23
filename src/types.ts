@@ -7,7 +7,13 @@ export type TransactionType =
 
 export type PaymentSourceType = 'cash_bank' | 'credit_card';
 
-export type CustomThemeId = 'default' | 'aurora' | 'cyber' | 'brutalist' | 'emerald' | 'sunset';
+export type PurseColor = 'plum' | 'pine' | 'denim' | 'brick';
+
+/** Monthly spending limits. A category without a limit is left out. */
+export interface Budget {
+  monthly?: number;
+  byCategory: Record<string, number>;
+}
 
 export interface Category {
   id: string;
@@ -128,6 +134,7 @@ export interface LocalSnapshot {
     transactions: Transaction[];
     recurringExpenses: RecurringExpense[];
     initialCashBalance: number;
+    budget?: Budget;
     exportedAt: string;
   };
 }

@@ -1,52 +1,52 @@
-import React, { useEffect } from 'react';
+import React,{ useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle2, Info, AlertCircle } from 'lucide-react';
+import { tt } from '../i18n/text';
 
 export interface ToastState {
   message: string;
   type?: 'success' | 'info' | 'error';
   id: number;
+  onUndo?: () => void;
 }
 
-interface ToastProps {
-  toast: ToastState | null;
-  onClose: () => void;
-  isDarkMode?: boolean;
-}
-
-export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
+/** A message above the tab bar. It stays longer when it can be undone. */
+export const Toast: React.FC<{ toast: ToastState | null; onClose: () => void }> = ({ toast, onClose }) => {
   useEffect(() => {
     if (!toast) return;
-
-    const timer = setTimeout(() => {
-      onClose();
-    }, 1500); // 1.5 second toast duration
-
+    const timer = setTimeout(onClose, toast.onUndo ? 6000 : 2400);
     return () => clearTimeout(timer);
-  }, [toast, onClose]);
+  }, [toast]);
 
   return (
     <AnimatePresence>
       {toast && (
         <motion.div
           key={toast.id}
-          initial={{ opacity: 0, y: -20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          transition={{ duration: 0.15, ease: 'easeOut' }}
-          className="pointer-events-none fixed top-[calc(1.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[9999] w-full max-w-xs px-4"
+          role="status"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] inset-x-0 z-[60] max-w-md mx-auto px-4 pointer-events-none"
         >
-          <div className="pointer-events-auto bg-gray-900/95 dark:bg-slate-800/95 text-white backdrop-blur-md px-3.5 py-2.5 rounded-2xl shadow-xl border border-gray-700/50 dark:border-slate-700 flex items-center gap-2.5">
-            {toast.type === 'error' ? (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            ) : toast.type === 'info' ? (
-              <Info className="w-4 h-4 text-blue-400 shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div
+            className={`pointer-events-auto min-h-12 pl-4 pr-2 py-1.5 rounded-2xl flex items-center gap-3 text-[15px] font-medium shadow-lg ${
+              toast.type === 'error' ? 'bg-rose-700 text-white' : 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900'
+            }`}
+          >
+            <p className="flex-1 leading-snug">{toast.message}</p>
+            {toast.onUndo && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.onUndo!();
+                  onClose();
+                }}
+                className="min-h-10 px-3 rounded-xl font-semibold text-coin dark:text-blue-600 cursor-pointer"
+              >
+                {tt('Undo')}
+              </button>
             )}
-            <p className="text-xs font-semibold text-gray-100 flex-1 leading-snug">
-              {toast.message}
-            </p>
           </div>
         </motion.div>
       )}

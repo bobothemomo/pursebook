@@ -1,5 +1,17 @@
 import { tt, dateLocale } from '../i18n/text';
-import { Category, CreditCard, Transaction, RecurringExpense, IncomeCategory, InvestmentAsset, InvestmentTransaction, CustomThemeId, LocalSnapshot, LocalBackupSettings } from '../types';
+import {
+  Category,
+  CreditCard,
+  Transaction,
+  RecurringExpense,
+  IncomeCategory,
+  InvestmentAsset,
+  InvestmentTransaction,
+  PurseColor,
+  Budget,
+  LocalSnapshot,
+  LocalBackupSettings,
+} from '../types';
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_CREDIT_CARDS,
@@ -12,7 +24,6 @@ const STORAGE_KEYS = {
   CATEGORIES: 'pursebook_categories_v5',
   CARDS: 'pursebook_cards_v5',
   TRANSACTIONS: 'pursebook_transactions_v5',
-  QUICK_AMOUNTS: 'pursebook_quick_amounts_v5',
   THEME: 'pursebook_theme_mode_v5',
   APPS_SCRIPT_URL: 'pursebook_apps_script_url_v5',
   NOTIFICATIONS: 'pursebook_notifications_v5',
@@ -22,31 +33,50 @@ const STORAGE_KEYS = {
   INVESTMENT_ASSETS: 'pursebook_investment_assets_v5',
   INVESTMENT_TRANSACTIONS: 'pursebook_investment_transactions_v5',
   INITIAL_CASH_BALANCE: 'pursebook_initial_cash_balance_v5',
-  CUSTOM_THEME: 'pursebook_custom_ui_theme_v5',
+  PURSE: 'pursebook_purse_v1',
+  BUDGET: 'pursebook_budget_v1',
   LOCAL_SNAPSHOTS: 'pursebook_local_snapshots_v1',
   LOCAL_BACKUP_SETTINGS: 'pursebook_local_backup_settings_v1',
 };
 
-export const DEFAULT_QUICK_AMOUNTS = [5, 10, 20, 50, 100, 250];
+export const PURSE_COLORS: PurseColor[] = ['plum', 'pine', 'denim', 'brick'];
 
-export function loadCustomTheme(): CustomThemeId {
+export function loadPurseColor(): PurseColor {
+  const saved = localStorage.getItem(STORAGE_KEYS.PURSE) as PurseColor;
+  return PURSE_COLORS.includes(saved) ? saved : 'plum';
+}
+
+export function savePurseColor(color: PurseColor) {
+  localStorage.setItem(STORAGE_KEYS.PURSE, color);
+}
+
+export function loadBudget(): Budget {
   try {
-    const saved = localStorage.getItem(STORAGE_KEYS.CUSTOM_THEME);
-    if (saved && ['default', 'aurora', 'cyber', 'brutalist', 'emerald', 'sunset'].includes(saved)) {
-      return saved as CustomThemeId;
-    }
-    return 'default';
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.BUDGET) || 'null');
+    return saved ? { monthly: saved.monthly, byCategory: saved.byCategory || {} } : { byCategory: {} };
   } catch (e) {
-    return 'default';
+    return { byCategory: {} };
   }
 }
 
-export function saveCustomTheme(theme: CustomThemeId) {
-  try {
-    localStorage.setItem(STORAGE_KEYS.CUSTOM_THEME, theme);
-  } catch (e) {
-    console.error('Error saving custom theme:', e);
-  }
+export function saveBudget(budget: Budget) {
+  localStorage.setItem(STORAGE_KEYS.BUDGET, JSON.stringify(budget));
+}
+
+/** Everything a backup file holds, read from storage. */
+export function collectBackup() {
+  return {
+    categories: loadCategories(),
+    incomeCategories: loadIncomeCategories(),
+    investmentAssets: loadInvestmentAssets(),
+    investmentTransactions: loadInvestmentTransactions(),
+    cards: loadCards(),
+    transactions: loadTransactions(),
+    recurringExpenses: loadRecurringExpenses(),
+    initialCashBalance: loadInitialCashBalance(),
+    budget: loadBudget(),
+    exportedAt: new Date().toISOString(),
+  };
 }
 
 export function loadTheme(): 'light' | 'dark' {
@@ -84,25 +114,6 @@ export function saveAppsScriptUrl(url: string) {
     localStorage.setItem(STORAGE_KEYS.APPS_SCRIPT_URL, url);
   } catch (e) {
     console.error('Error saving apps script url:', e);
-  }
-}
-
-export function loadQuickAmounts(): number[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.QUICK_AMOUNTS);
-    if (!raw) return DEFAULT_QUICK_AMOUNTS;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_QUICK_AMOUNTS;
-  } catch (e) {
-    return DEFAULT_QUICK_AMOUNTS;
-  }
-}
-
-export function saveQuickAmounts(amounts: number[]) {
-  try {
-    localStorage.setItem(STORAGE_KEYS.QUICK_AMOUNTS, JSON.stringify(amounts));
-  } catch (e) {
-    console.error('Error saving quick amounts:', e);
   }
 }
 
@@ -272,12 +283,25 @@ export function migrateLegacyStorageData(): number {
   }
 }
 
+const VERSION_1_COLORS = new Set([
+  '#f97316', '#10b981', '#d97706', '#ec4899', '#ef4444', '#3b82f6', '#8b5cf6', '#14b8a6', '#eab308',
+  '#6366f1', '#06b6d4', '#f43f5e', '#a855f7', '#0284c7', '#64748b', '#059669', '#f59e0b',
+]);
+
+/** Built-in items saved by version 1 move to the current palette. Colors the user picked stay. */
+function withCurrentColors<T extends { id: string; color: string }>(items: T[], defaults: T[]): T[] {
+  return items.map((item) => {
+    const color = defaults.find((d) => d.id === item.id)?.color;
+    return color && VERSION_1_COLORS.has(item.color) ? { ...item, color } : item;
+  });
+}
+
 export function loadCategories(): Category[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
     if (!raw) return DEFAULT_CATEGORIES;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_CATEGORIES;
+    return Array.isArray(parsed) && parsed.length > 0 ? withCurrentColors(parsed, DEFAULT_CATEGORIES) : DEFAULT_CATEGORIES;
   } catch (e) {
     console.error('Error loading categories:', e);
     return DEFAULT_CATEGORIES;
@@ -339,13 +363,13 @@ export function resetAllData() {
   localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
   localStorage.removeItem(STORAGE_KEYS.CARDS);
   localStorage.removeItem(STORAGE_KEYS.TRANSACTIONS);
-  localStorage.removeItem(STORAGE_KEYS.QUICK_AMOUNTS);
   localStorage.removeItem(STORAGE_KEYS.NOTIFICATIONS);
   localStorage.removeItem(STORAGE_KEYS.RECURRING_EXPENSES);
   localStorage.removeItem(STORAGE_KEYS.INCOME_CATEGORIES);
   localStorage.removeItem(STORAGE_KEYS.INVESTMENT_ASSETS);
   localStorage.removeItem(STORAGE_KEYS.INVESTMENT_TRANSACTIONS);
   localStorage.removeItem(STORAGE_KEYS.INITIAL_CASH_BALANCE);
+  localStorage.removeItem(STORAGE_KEYS.BUDGET);
 }
 
 // --- Income Categories Storage ---
@@ -355,7 +379,7 @@ export function loadIncomeCategories(): IncomeCategory[] {
     const raw = localStorage.getItem(STORAGE_KEYS.INCOME_CATEGORIES);
     if (!raw) return DEFAULT_INCOME_CATEGORIES;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_INCOME_CATEGORIES;
+    return Array.isArray(parsed) && parsed.length > 0 ? withCurrentColors(parsed, DEFAULT_INCOME_CATEGORIES) : DEFAULT_INCOME_CATEGORIES;
   } catch (e) {
     return DEFAULT_INCOME_CATEGORIES;
   }
@@ -376,7 +400,7 @@ export function loadInvestmentAssets(): InvestmentAsset[] {
     const raw = localStorage.getItem(STORAGE_KEYS.INVESTMENT_ASSETS);
     if (!raw) return DEFAULT_INVESTMENT_ASSETS;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_INVESTMENT_ASSETS;
+    return Array.isArray(parsed) && parsed.length > 0 ? withCurrentColors(parsed, DEFAULT_INVESTMENT_ASSETS) : DEFAULT_INVESTMENT_ASSETS;
   } catch (e) {
     return DEFAULT_INVESTMENT_ASSETS;
   }
@@ -705,14 +729,7 @@ export function createLocalSnapshot(
   title?: string,
   type: 'auto_3day' | 'manual' = 'manual'
 ): LocalSnapshot {
-  const categories = loadCategories();
-  const incomeCategories = loadIncomeCategories();
-  const investmentAssets = loadInvestmentAssets();
-  const investmentTransactions = loadInvestmentTransactions();
-  const cards = loadCards();
-  const transactions = loadTransactions();
-  const recurringExpenses = loadRecurringExpenses();
-  const initialCashBalance = loadInitialCashBalance();
+  const data = collectBackup();
   const now = new Date();
 
   const formattedDate = now.toLocaleDateString(dateLocale(), {
@@ -732,22 +749,12 @@ export function createLocalSnapshot(
     title: autoTitle,
     type,
     meta: {
-      transactionCount: transactions.length,
-      cardCount: cards.length,
-      categoryCount: categories.length + incomeCategories.length,
-      cashBalance: initialCashBalance,
+      transactionCount: data.transactions.length,
+      cardCount: data.cards.length,
+      categoryCount: data.categories.length + data.incomeCategories.length,
+      cashBalance: calculateLiquidCashBalance(data.transactions, data.initialCashBalance),
     },
-    data: {
-      categories,
-      incomeCategories,
-      investmentAssets,
-      investmentTransactions,
-      cards,
-      transactions,
-      recurringExpenses,
-      initialCashBalance,
-      exportedAt: now.toISOString(),
-    },
+    data,
   };
 
   const currentList = loadLocalSnapshots();

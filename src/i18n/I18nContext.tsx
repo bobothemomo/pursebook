@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode } from 'react';
 import { LanguageCode, CurrencyConfig, SUPPORTED_CURRENCIES, getTranslations, TranslationKeys } from './translations';
 import { setTextLanguage } from './text';
 

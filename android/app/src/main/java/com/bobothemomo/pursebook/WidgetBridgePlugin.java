@@ -37,8 +37,8 @@ public class WidgetBridgePlugin extends Plugin {
 
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, call.getString("name", "yedek.json"));
+        intent.setType(call.getString("type", "application/json"));
+        intent.putExtra(Intent.EXTRA_TITLE, call.getString("name", "backup.json"));
         try {
             startActivityForResult(call, intent, "saveFileResult");
         } catch (Exception e) {

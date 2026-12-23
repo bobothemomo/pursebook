@@ -6,7 +6,7 @@ export interface WidgetBridgePlugin {
   getPendingTransactions(): Promise<{ transactions: any[] }>;
   clearPendingTransactions(): Promise<void>;
   syncCategories(options: { categories: Array<{ id: string; name: string }>; currency: string }): Promise<void>;
-  saveFile(options: { name: string; content: string }): Promise<{ saved: boolean }>;
+  saveFile(options: { name: string; content: string; type: string }): Promise<{ saved: boolean }>;
 }
 
 const WidgetBridge = registerPlugin<WidgetBridgePlugin>('WidgetBridge');
@@ -15,8 +15,8 @@ const WidgetBridge = registerPlugin<WidgetBridgePlugin>('WidgetBridge');
  * Writes a file through the Android "Save as" screen.
  * Resolves to true when saved, false when the user cancels, and throws if writing fails.
  */
-export async function saveFileNative(name: string, content: string): Promise<boolean> {
-  return (await WidgetBridge.saveFile({ name, content })).saved;
+export async function saveFileNative(name: string, content: string, type = 'application/json'): Promise<boolean> {
+  return (await WidgetBridge.saveFile({ name, content, type })).saved;
 }
 
 /**

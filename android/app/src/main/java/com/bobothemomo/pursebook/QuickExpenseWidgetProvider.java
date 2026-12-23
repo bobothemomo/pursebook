@@ -222,10 +222,10 @@ public class QuickExpenseWidgetProvider extends AppWidgetProvider {
             // Method buttons styling & intent
             boolean isCard = "credit_card".equals(currentMethod);
             views.setInt(R.id.btn_method_card, "setBackgroundResource", isCard ? R.drawable.widget_btn_active : R.drawable.widget_btn_bg);
-            views.setTextColor(R.id.btn_method_card, isCard ? 0xFFFFFFFF : 0xFF94A3B8);
+            views.setTextColor(R.id.btn_method_card, isCard ? 0xFF491741 : 0xFFE8C9DF);
 
             views.setInt(R.id.btn_method_cash, "setBackgroundResource", !isCard ? R.drawable.widget_btn_active : R.drawable.widget_btn_bg);
-            views.setTextColor(R.id.btn_method_cash, !isCard ? 0xFFFFFFFF : 0xFF94A3B8);
+            views.setTextColor(R.id.btn_method_cash, !isCard ? 0xFF491741 : 0xFFE8C9DF);
 
             Intent cardIntent = new Intent(context, QuickExpenseWidgetProvider.class);
             cardIntent.setAction(ACTION_METHOD);
@@ -274,7 +274,7 @@ public class QuickExpenseWidgetProvider extends AppWidgetProvider {
     private static void bindCategoryButton(Context context, RemoteViews views, int viewId, int index, String name, boolean isSelected) {
         views.setTextViewText(viewId, name);
         views.setInt(viewId, "setBackgroundResource", isSelected ? R.drawable.widget_btn_active : R.drawable.widget_btn_bg);
-        views.setTextColor(viewId, isSelected ? 0xFFFFFFFF : 0xFF94A3B8);
+        views.setTextColor(viewId, isSelected ? 0xFF491741 : 0xFFE8C9DF);
 
         Intent intent = new Intent(context, QuickExpenseWidgetProvider.class);
         intent.setAction(ACTION_CATEGORY);

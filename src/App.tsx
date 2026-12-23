@@ -1,5 +1,5 @@
 import { tt } from './i18n/text';
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { executeBackHandler } from './utils/backButton';
 import {
@@ -10,7 +10,8 @@ import {
   IncomeCategory,
   InvestmentAsset,
   InvestmentTransaction,
-  CustomThemeId,
+  Budget,
+  PurseColor,
 } from './types';
 import {
   loadCategories,
@@ -22,10 +23,13 @@ import {
   resetAllData,
   loadTheme,
   saveTheme,
-  loadCustomTheme,
-  saveCustomTheme,
+  loadPurseColor,
+  PURSE_COLORS,
+  savePurseColor,
+  loadBudget,
+  saveBudget,
+  collectBackup,
   loadNotificationSettings,
-  saveNotificationSettings,
   loadAutoSaveSettings,
   saveAutoSaveSettings,
   loadAppsScriptUrl,
@@ -54,9 +58,13 @@ import {
   DEFAULT_INCOME_CATEGORIES,
   DEFAULT_INVESTMENT_ASSETS,
 } from './data/initialData';
-import { Header } from './components/Header';
+import { AddEntryView } from './components/AddEntryView';
+import { AppHeader } from './components/AppHeader';
+import { BackupSheet } from './components/BackupSheet';
+import { BudgetSheet } from './components/BudgetSheet';
+import { HomeView } from './components/HomeView';
+import { RecurringSheet } from './components/RecurringSheet';
 import { BottomNav, ActiveTab } from './components/BottomNav';
-import { QuickAddExpense } from './components/QuickAddExpense';
 import { CreditCardsView } from './components/CreditCardsView';
 import { CategoriesView } from './components/CategoriesView';
 import { ReportsView } from './components/ReportsView';
@@ -64,11 +72,14 @@ import { TransactionsView } from './components/TransactionsView';
 import { InvestmentsView } from './components/InvestmentsView';
 import { Toast, ToastState } from './components/Toast';
 import { motion, AnimatePresence } from 'motion/react';
+import { crossedBudget, monthTotals } from './utils/budget';
+import { transactionsToCsv } from './utils/csv';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { useI18n } from './i18n/I18nContext';
 import { localizeDefaults } from './i18n/translations';
 
 export default function App() {
-  const { t: i18n, lang, currency } = useI18n();
+  const { t: i18n, lang, currency, formatCurrency } = useI18n();
   const [categories, setCategories] = useState<Category[]>(() => loadCategories());
   const [incomeCategories, setIncomeCategories] = useState<IncomeCategory[]>(() => loadIncomeCategories());
   const [investmentAssets, setInvestmentAssets] = useState<InvestmentAsset[]>(() => loadInvestmentAssets());
@@ -77,8 +88,13 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>(() => loadTransactions());
   const [recurringExpenses, setRecurringExpenses] = useState<RecurringExpense[]>(() => loadRecurringExpenses());
   const [initialCashBalance, setInitialCashBalance] = useState<number>(() => loadInitialCashBalance());
-  const [activeTab, setActiveTab] = useState<ActiveTab>('add');
-  const [tabHistory, setTabHistory] = useState<ActiveTab[]>(['add']);
+  const [budget, setBudget] = useState<Budget>(() => loadBudget());
+  const [purse, setPurse] = useState<PurseColor>(() => loadPurseColor());
+  const [showBudget, setShowBudget] = useState(false);
+  const [showRecurring, setShowRecurring] = useState(false);
+  const [editRequest, setEditRequest] = useState<Transaction | null>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  const [tabHistory, setTabHistory] = useState<ActiveTab[]>(['home']);
   const activeTabRef = useRef<ActiveTab>(activeTab);
   activeTabRef.current = activeTab;
   const tabHistoryRef = useRef<ActiveTab[]>(tabHistory);
@@ -86,31 +102,20 @@ export default function App() {
   const lastBackPressTimeRef = useRef<number>(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => loadTheme() === 'dark');
-  const [customTheme, setCustomTheme] = useState<CustomThemeId>(() => loadCustomTheme());
-  const [isScrolledOnAdd, setIsScrolledOnAdd] = useState<boolean>(false);
-  const [doubleTapKeyboardTrigger, setDoubleTapKeyboardTrigger] = useState<number>(0);
-  const quickAddVoiceTriggerRef = useRef<() => void>(() => {});
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (activeTab === 'add') {
-        setIsScrolledOnAdd(window.scrollY > 30);
-      } else {
-        setIsScrolledOnAdd(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+  // Every tab opens at its top
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
   }, [activeTab]);
 
   // Navigate between tabs and track navigation history
   const navigateToTab = (targetTab: ActiveTab) => {
     if (targetTab === activeTabRef.current) return;
 
-    if (targetTab === 'add') {
+    if (targetTab === 'home') {
       // Returning to the home screen resets tab history to root
-      setTabHistory(['add']);
-      tabHistoryRef.current = ['add'];
+      setTabHistory(['home']);
+      tabHistoryRef.current = ['home'];
     } else {
       setTabHistory((prev) => {
         const next = [...prev, targetTab];
@@ -128,7 +133,7 @@ export default function App() {
     const currentTab = activeTabRef.current;
     const currentHistory = tabHistoryRef.current;
 
-    if (currentTab !== 'add') {
+    if (currentTab !== 'home') {
       // Return to previous tab
       if (currentHistory.length > 1) {
         const nextHistory = currentHistory.slice(0, -1);
@@ -138,13 +143,13 @@ export default function App() {
         setActiveTab(prevTab);
         activeTabRef.current = prevTab;
       } else {
-        tabHistoryRef.current = ['add'];
-        setTabHistory(['add']);
-        setActiveTab('add');
-        activeTabRef.current = 'add';
+        tabHistoryRef.current = ['home'];
+        setTabHistory(['home']);
+        setActiveTab('home');
+        activeTabRef.current = 'home';
       }
     } else {
-      // On the Quick Add page: require 2 back presses within 2 seconds to exit
+      // On the home screen: require 2 back presses within 2 seconds to exit
       const now = Date.now();
       if (now - lastBackPressTimeRef.current < 2000) {
         CapApp.exitApp();
@@ -183,16 +188,23 @@ export default function App() {
     };
   }, [i18n]);
 
-  // Custom UI Theme Change
-  const handleChangeCustomTheme = (newTheme: CustomThemeId) => {
-    setCustomTheme(newTheme);
-    saveCustomTheme(newTheme);
-  };
+  useEffect(() => {
+    savePurseColor(purse);
+    document.documentElement.dataset.purse = purse;
+  }, [purse]);
+
+  // The website around the demo can change the purse color
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && PURSE_COLORS.includes(e.data?.purse)) setPurse(e.data.purse);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', customTheme);
-    document.body.setAttribute('data-theme', customTheme);
-  }, [customTheme]);
+    saveBudget(budget);
+  }, [budget]);
 
   // Toggle Dark Mode
   const handleToggleTheme = () => {
@@ -204,22 +216,15 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-      document.body.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.body.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setBackgroundColor({ color: isDarkMode ? '#120c14' : '#ebe5ed' });
+      StatusBar.setStyle({ style: isDarkMode ? Style.Dark : Style.Light });
     }
   }, [isDarkMode]);
 
-  // Helper to trigger 2-second toast notifications
-  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
-    setToast({
-      message,
-      type,
-      id: Date.now(),
-    });
+  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success', onUndo?: () => void) => {
+    setToast({ message, type, id: Date.now(), onUndo });
   };
 
   // Sync to LocalStorage & Widget
@@ -271,17 +276,7 @@ export default function App() {
       if (autoSave.lastAutoSaveDate === today) return;
 
       try {
-        const backupObj = {
-          categories: loadCategories(),
-          incomeCategories: loadIncomeCategories(),
-          investmentAssets: loadInvestmentAssets(),
-          investmentTransactions: loadInvestmentTransactions(),
-          cards: loadCards(),
-          transactions: loadTransactions(),
-          recurringExpenses: loadRecurringExpenses(),
-          initialCashBalance: loadInitialCashBalance(),
-          exportedAt: new Date().toISOString(),
-        };
+        const backupObj = collectBackup();
 
         await fetch(url, {
           method: 'POST',
@@ -326,6 +321,10 @@ export default function App() {
     initNotifications();
   }, [i18n]);
 
+  // The widget import runs from a listener set up once, so it reads the current data from here
+  const current = useRef({ transactions, budget, categories });
+  current.current = { transactions, budget, categories };
+
   // Handlers
   const handleAddTransaction = (txData: Omit<Transaction, 'id' | 'createdAt'>) => {
     const newTx: Transaction = {
@@ -334,17 +333,25 @@ export default function App() {
       createdAt: new Date().toISOString(),
     };
     setTransactions((prev) => [newTx, ...prev]);
+    const undo = () => setTransactions((prev) => prev.filter((t) => t.id !== newTx.id));
 
-    if (txData.type === 'card_payment') {
+    const warning = crossedBudget(current.current.budget, current.current.transactions, newTx);
+    if (warning) {
+      const name = current.current.categories.find((c) => c.id === warning.categoryId)?.name;
+      const text = warning.over
+        ? name ? tt('{name} is over its limit', { name }) : tt('You are over this month\'s budget')
+        : name ? tt('{name}: 80% of the limit is used', { name }) : tt('80% of this month\'s budget is used');
+      showToast(text, 'info', undo);
+    } else if (txData.type === 'card_payment') {
       showToast(i18n.toastCardPaymentAdded, 'success');
     } else if (txData.type === 'income') {
-      showToast(i18n.toastIncomeSuccess, 'success');
+      showToast(tt('{amount} added', { amount: formatCurrency(newTx.amount) }), 'success', undo);
     } else if (txData.type === 'investment_deposit') {
       showToast(i18n.toastInvestDepositSuccess, 'success');
     } else if (txData.type === 'investment_withdraw') {
       showToast(i18n.toastInvestWithdrawSuccess, 'success');
     } else {
-      showToast(i18n.toastExpenseAdded, 'success');
+      showToast(tt('{amount} added', { amount: formatCurrency(newTx.amount) }), 'success', undo);
     }
   };
 
@@ -417,13 +424,16 @@ export default function App() {
   };
 
   const handleDeleteRecurringExpense = (id: string) => {
+    const removed = recurringExpenses.find((e) => e.id === id);
     setRecurringExpenses((prev) => prev.filter((e) => e.id !== id));
-    showToast(i18n.toastRecurringDeleted, 'info');
+    showToast(i18n.toastRecurringDeleted, 'info', () => removed && setRecurringExpenses((prev) => [...prev, removed]));
   };
 
   const handleDeleteTransaction = (id: string) => {
+    const removed = transactions.find((t) => t.id === id);
+    if (!removed) return;
     setTransactions((prev) => prev.filter((t) => t.id !== id));
-    showToast(i18n.toastExpenseDeleted, 'info');
+    showToast(tt('Entry deleted'), 'info', () => setTransactions((prev) => [removed, ...prev]));
   };
 
   const handleUpdateTransaction = (updatedTx: Transaction) => {
@@ -476,8 +486,6 @@ export default function App() {
       setTransactions((prev) => prev.filter((t) => t.categoryId !== catId));
       showToast(`"${catName}" ${i18n.toastCategoryDeletedPurge}`, 'info');
     } else if (action === 'reassign_custom' && targetCatId) {
-      const targetCat = categories.find((c) => c.id === targetCatId);
-      const targetName = targetCat ? targetCat.name : i18n.targetCategory;
       setTransactions((prev) =>
         prev.map((t) => (t.categoryId === catId ? { ...t, categoryId: targetCatId } : t))
       );
@@ -540,17 +548,7 @@ export default function App() {
 
   // Export / Import Data (Android & Mobile Web Compatible)
   const handleExportData = async () => {
-    const backupObj = {
-      categories,
-      incomeCategories,
-      investmentAssets,
-      investmentTransactions,
-      cards,
-      transactions,
-      recurringExpenses,
-      initialCashBalance,
-      exportedAt: new Date().toISOString(),
-    };
+    const backupObj = collectBackup();
     const jsonStr = JSON.stringify(backupObj, null, 2);
     const fileName = `pursebook-backup-${new Date().toISOString().slice(0, 10)}.json`;
 
@@ -607,6 +605,37 @@ export default function App() {
     showToast(i18n.toastBackupDownloaded, 'success');
   };
 
+  const handleExportCsv = async () => {
+    const csv = transactionsToCsv(transactions, { categories, incomeCategories, investmentAssets, cards }, currency.code, {
+      header: [tt('Date'), i18n.notificationTime, tt('Type'), i18n.category, i18n.amount, i18n.currency, i18n.paymentSource, i18n.note],
+      types: {
+        expense: i18n.expense,
+        income: i18n.income,
+        card_payment: i18n.cardPayment,
+        investment_deposit: i18n.investCash,
+        investment_withdraw: i18n.withdrawCashTitle,
+      },
+      cash: i18n.cashBank,
+    });
+    const fileName = `pursebook-${new Date().toISOString().slice(0, 10)}.csv`;
+    try {
+      if (Capacitor.isNativePlatform()) {
+        if (await saveFileNative(fileName, csv, 'text/csv')) showToast(tt('Spreadsheet saved'), 'success');
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(tt('Spreadsheet saved'), 'success');
+    } catch (err) {
+      console.error('CSV export failed:', err);
+      showToast(i18n.backupSaveFailed, 'error');
+    }
+  };
+
   const handleImportData = (jsonString: string) => {
     const parsed = JSON.parse(jsonString);
     if (parsed.categories && Array.isArray(parsed.categories)) {
@@ -631,6 +660,9 @@ export default function App() {
       setRecurringExpenses(parsed.recurringExpenses);
       saveRecurringExpenses(parsed.recurringExpenses);
     }
+    if (parsed.budget) {
+      setBudget({ monthly: parsed.budget.monthly, byCategory: parsed.budget.byCategory || {} });
+    }
     if (parsed.initialCashBalance !== undefined && typeof parsed.initialCashBalance === 'number') {
       setInitialCashBalance(parsed.initialCashBalance);
       saveInitialCashBalance(parsed.initialCashBalance);
@@ -646,6 +678,8 @@ export default function App() {
     setCards(DEFAULT_CREDIT_CARDS);
     setTransactions(INITIAL_TRANSACTIONS);
     setInitialCashBalance(0);
+    setBudget({ byCategory: {} });
+    setRecurringExpenses([]);
   };
 
   const handleUpdateInitialCashBalance = (newBalance: number) => {
@@ -657,61 +691,54 @@ export default function App() {
   const totalInvestmentsValuation = calculateInvestmentStats(investmentAssets, transactions).totalCurrentValue;
   const liquidCashBalance = calculateLiquidCashBalance(transactions, initialCashBalance);
 
+  const lookups = { categories, incomeCategories, investmentAssets, cards };
+
+  // Average of the last three full months that have any spending
+  const usual = useMemo(() => {
+    const now = new Date();
+    const months = [1, 2, 3]
+      .map((back) => monthTotals(transactions, new Date(now.getFullYear(), now.getMonth() - back, 1)))
+      .filter((m) => m.spent > 0);
+    const byCategory: Record<string, number> = {};
+    for (const m of months) {
+      for (const [id, value] of Object.entries(m.byCategory)) byCategory[id] = (byCategory[id] || 0) + value / months.length;
+    }
+    return { total: months.reduce((sum, m) => sum + m.spent, 0) / (months.length || 1), byCategory };
+  }, [transactions]);
+
+  const openTransaction = (transaction: Transaction) => {
+    setEditRequest(transaction);
+    navigateToTab('history');
+  };
+
   return (
-    <div
-      data-theme={customTheme}
-      className={`min-h-screen transition-colors duration-200 ${
-        isDarkMode ? 'dark text-slate-100' : 'text-gray-900'
-      } ${
-        customTheme === 'default'
-          ? (isDarkMode ? 'bg-slate-950' : 'bg-gray-100')
-          : ''
-      } font-sans selection:bg-blue-600 selection:text-white`}
-    >
-      {/* Floating 2-second Toast Popup Notification */}
-      <Toast toast={toast} onClose={() => setToast(null)} isDarkMode={isDarkMode} />
+    <div className="min-h-dvh bg-gray-200 dark:bg-black text-gray-900 dark:text-slate-100 selection:bg-coin selection:text-gray-950">
+      <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Mobile Shell Wrapper */}
-      <div className={`max-w-md mx-auto min-h-screen flex flex-col relative ${customTheme === 'default' ? 'bg-gray-50 dark:bg-slate-900' : 'bg-transparent'} border-x border-gray-200/80 dark:border-slate-800 shadow-2xl transition-colors`}>
-        {/* Top Header */}
-        <Header
-          transactions={transactions}
-          cards={cards}
-          activeTab={activeTab}
-          onOpenHistory={() => navigateToTab('history')}
-          onExportData={handleExportData}
-          onImportData={handleImportData}
-          onResetData={handleResetData}
-          onShowToast={showToast}
-        />
+      <div inert={activeTab === 'add'} className="max-w-md mx-auto min-h-dvh flex flex-col relative bg-gray-100 dark:bg-slate-950">
+        <AppHeader activeTab={activeTab} onBack={handleBackNavigation} onOpenSettings={() => navigateToTab('categories')} />
 
-        {/* Main Body View */}
-        <main className="flex-1 px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-          <AnimatePresence mode="wait">
+        <main className="flex-1 px-4 pt-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
+              key={activeTab === 'add' ? 'home' : activeTab}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
             >
-              {activeTab === 'add' && (
-                <QuickAddExpense
-                  categories={categories}
-                  incomeCategories={incomeCategories}
-                  cards={cards}
+              {(activeTab === 'home' || activeTab === 'add') && (
+                <HomeView
+                  {...lookups}
+                  transactions={transactions}
                   recurringExpenses={recurringExpenses}
-                  onAddTransaction={handleAddTransaction}
-                  onOpenAddCategoryModal={() => navigateToTab('categories')}
-                  onAddRecurringExpense={handleAddRecurringExpense}
-                  onUpdateRecurringExpense={handleUpdateRecurringExpense}
-                  onDeleteRecurringExpense={handleDeleteRecurringExpense}
-                  onOpenInvestments={() => navigateToTab('investments')}
-                  totalInvestmentsValue={totalInvestmentsValuation}
-                  liquidCashBalance={liquidCashBalance}
-                  isScrolled={isScrolledOnAdd}
-                  doubleTapKeyboardTrigger={doubleTapKeyboardTrigger}
-                  onRegisterVoiceTrigger={(fn) => { quickAddVoiceTriggerRef.current = fn; }}
+                  budget={budget}
+                  cash={liquidCashBalance}
+                  invested={totalInvestmentsValuation}
+                  onNavigate={navigateToTab}
+                  onOpenBudget={() => setShowBudget(true)}
+                  onOpenRecurring={() => setShowRecurring(true)}
+                  onOpenTransaction={openTransaction}
                 />
               )}
 
@@ -748,6 +775,7 @@ export default function App() {
                   incomeCategories={incomeCategories}
                   cards={cards}
                   transactions={transactions}
+                  investmentAssets={investmentAssets}
                   isDarkMode={isDarkMode}
                 />
               )}
@@ -760,6 +788,8 @@ export default function App() {
                   cards={cards}
                   transactions={transactions}
                   onDeleteTransaction={handleDeleteTransaction}
+                  editRequest={editRequest}
+                  onEditRequestDone={() => setEditRequest(null)}
                   onUpdateTransaction={handleUpdateTransaction}
                   onBatchUpdateTransactions={handleBatchUpdateTransactions}
                   recurringExpenses={recurringExpenses}
@@ -776,23 +806,56 @@ export default function App() {
                   onDeleteCategoryWithOptions={handleDeleteCategoryWithOptions}
                   isDarkMode={isDarkMode}
                   onToggleTheme={handleToggleTheme}
-                  customTheme={customTheme}
-                  onChangeCustomTheme={handleChangeCustomTheme}
+                  purse={purse}
+                  onChangePurse={setPurse}
+                  onOpenBudget={() => setShowBudget(true)}
+                  onOpenRecurring={() => setShowRecurring(true)}
                 />
               )}
             </motion.div>
           </AnimatePresence>
         </main>
 
-        {/* Bottom Tab Bar */}
-        <BottomNav
-          activeTab={activeTab}
-          setActiveTab={(tab) => navigateToTab(tab)}
-          isScrolledOnAdd={isScrolledOnAdd}
-          onVoiceTrigger={() => quickAddVoiceTriggerRef.current?.()}
-          onQuickAddDoubleClick={() => setDoubleTapKeyboardTrigger((n) => n + 1)}
-        />
+        <BottomNav activeTab={activeTab} onNavigate={navigateToTab} />
       </div>
+
+      {activeTab === 'add' && (
+        <AddEntryView
+          categories={categories}
+          incomeCategories={incomeCategories}
+          cards={cards}
+          transactions={transactions}
+          onAddTransaction={handleAddTransaction}
+          onAddCategory={() => navigateToTab('categories')}
+          onClose={handleBackNavigation}
+        />
+      )}
+
+      <BackupSheet
+        onExportData={handleExportData}
+        onExportCsv={handleExportCsv}
+        onImportData={handleImportData}
+        onResetData={handleResetData}
+        onShowToast={showToast}
+      />
+      <BudgetSheet
+        open={showBudget}
+        onClose={() => setShowBudget(false)}
+        budget={budget}
+        categories={categories}
+        usual={usual}
+        onSave={setBudget}
+      />
+      <RecurringSheet
+        open={showRecurring}
+        onClose={() => setShowRecurring(false)}
+        recurringExpenses={recurringExpenses}
+        categories={categories}
+        cards={cards}
+        onAdd={handleAddRecurringExpense}
+        onUpdate={handleUpdateRecurringExpense}
+        onDelete={handleDeleteRecurringExpense}
+      />
     </div>
   );
 }

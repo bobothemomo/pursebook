@@ -1,5 +1,5 @@
 import type { LanguageCode } from './translations';
-import { TURKISH_TEXT } from './turkishText';
+import { TEXTS } from './texts';
 
 const DATE_LOCALES: Record<LanguageCode, string> = {
   en: 'en-US',
@@ -9,6 +9,8 @@ const DATE_LOCALES: Record<LanguageCode, string> = {
   zh: 'zh-CN',
   hi: 'hi-IN',
 };
+
+const COLUMNS: LanguageCode[] = ['tr', 'es', 'fr', 'zh', 'hi'];
 
 let current: LanguageCode = 'en';
 
@@ -29,6 +31,6 @@ export function percent(value: string | number): string {
 
 /** Returns the text in the app language. {name} placeholders are filled from vars. */
 export function tt(text: string, vars: Record<string, string | number | undefined> = {}): string {
-  const template = (current === 'tr' && TURKISH_TEXT[text]) || text;
+  const template = TEXTS[text]?.[COLUMNS.indexOf(current)] || text;
   return template.replace(/\{(\w+)\}/g, (match, key) => String(vars[key] ?? match));
 }

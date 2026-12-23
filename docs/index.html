@@ -1,91 +1,203 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-purse="plum">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pursebook, a budget app for Android</title>
-  <meta name="description" content="Pursebook tracks spending, credit cards, income and investments on your phone. Try it in the browser or download the APK.">
+  <meta name="description" content="Pursebook shows what is left of the month's money as a purse that empties. Try it in the browser or download the APK.">
+  <meta property="og:title" content="Pursebook, a budget app for Android">
+  <meta property="og:description" content="One look at the purse tells you what is left of the month's money.">
+  <meta property="og:image" content="https://bobothemomo.github.io/pursebook/preview.png">
   <link rel="icon" href="app/favicon.png">
   <style>
+    @font-face { font-family: Gabarito; src: url(fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+    @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
     :root {
-      --paper: #eef2f7;
-      --ink: #14213a;
-      --soft: #55627a;
-      --line: #cdd6e3;
-      --blue: #2563eb;
-      --blue-dark: #1b4fc4;
-      --case: #0c1424;
+      --purse: #5c1f50; --deep: #451540; --lift: #7b3069;
+      --coin: #ffb81c; --ink: #211827; --soft: #5c4f63; --paper: #ebe5ed; --card: #fff;
+      --display: Gabarito, "Segoe UI", system-ui, sans-serif;
     }
+    [data-purse="pine"] { --purse: #10513d; --deep: #0b3d2e; --lift: #1f6e54; }
+    [data-purse="denim"] { --purse: #263f6b; --deep: #1b2f52; --lift: #3b5a90; }
+    [data-purse="brick"] { --purse: #86321c; --deep: #672413; --lift: #a5482f; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font: 17px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-    }
-    main {
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 48px 28px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 392px;
-      gap: 72px;
-      align-items: center;
-      min-height: 100vh;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 650; font-size: 19px; }
-    .brand img { width: 40px; height: 40px; border-radius: 10px; }
-    h1 { font-size: clamp(34px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -0.025em; margin: 30px 0 16px; max-width: 15ch; }
-    p { margin: 0; color: var(--soft); max-width: 46ch; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 10px; }
-    .button { display: inline-block; padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--blue); background: var(--blue); color: #fff; }
-    .button:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
-    .button.plain { background: transparent; color: var(--ink); border-color: var(--line); }
-    .button.plain:hover { border-color: var(--ink); }
-    a:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-    .small { font-size: 14px; }
-    dl { margin: 40px 0 0; border-top: 1px solid var(--line); }
-    dl div { display: grid; grid-template-columns: 128px 1fr; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
-    dt { font-weight: 600; }
-    dd { margin: 0; color: var(--soft); }
-    .phone { width: 392px; height: 812px; padding: 11px; border-radius: 50px; background: var(--case); box-shadow: 0 30px 60px -28px rgba(20, 33, 58, 0.55); }
-    .phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 40px; background: #f3f4f6; }
-    .under { text-align: center; margin: 16px auto 0; }
-    .only-small { display: none; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.5 Figtree, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
+    p { margin: 0; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--coin); outline-offset: 3px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+    .hero { background: var(--purse); color: #fff; transition: background-color .4s; }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 64px; align-items: center; padding-top: 28px; padding-bottom: 64px; }
+    .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font: 600 22px var(--display); }
+    .bar svg { width: 38px; height: 38px; }
+    .bar a { margin-left: auto; font: 600 16px Figtree, sans-serif; text-underline-offset: 4px; padding: 12px 0; }
+    h1 { font-size: clamp(44px, 5.6vw, 74px); font-weight: 700; max-width: 10.5ch; }
+    .lead { margin-top: 22px; max-width: 42ch; font-size: 20px; color: #ffffffd9; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 32px; }
+    .button { display: inline-flex; align-items: center; height: 56px; padding: 0 28px; border-radius: 18px; background: var(--coin); color: #1c1022; font: 600 18px var(--display); text-decoration: none; }
+    .button:hover { background: #ffc94f; }
+    .actions .plain { font-weight: 600; text-underline-offset: 5px; padding: 14px 0; }
+    .fine { margin-top: 14px; font-size: 15px; color: #ffffffbf; }
+
+    fieldset { border: 0; padding: 0; margin: 44px 0 0; }
+    legend { padding: 0; font: 600 18px var(--display); }
+    .purses { display: flex; gap: 8px; margin: 12px 0 0 -10px; }
+    .purses label { position: relative; padding: 10px; border-radius: 20px; cursor: pointer; text-align: center; font-size: 15px; min-width: 76px; }
+    .purses input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .purses span { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 6px; border-radius: 50%; background: #fbeef6; }
+    .purses svg { width: 38px; height: 38px; }
+    .purses input:checked + span { box-shadow: 0 0 0 4px var(--coin); }
+    .purses input:focus-visible + span { outline: 3px solid #fff; outline-offset: 6px; }
+
+    .phone { width: 380px; height: 800px; padding: 10px; border-radius: 52px; background: #0f0812; }
+    .phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 43px; background: var(--paper); }
+    .hint { text-align: center; margin-top: 14px; font-size: 15px; color: #ffffffbf; }
+
+    .parts { padding-block: 96px 40px; display: grid; gap: 88px; }
+    .part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; }
+    .part:nth-child(even) > div { order: 2; }
+    .part h2 { font-size: clamp(32px, 3.6vw, 46px); font-weight: 700; max-width: 14ch; }
+    .part p { margin-top: 16px; color: var(--soft); max-width: 44ch; }
+    .part img { display: block; width: 100%; max-width: 440px; height: auto; border-radius: 28px; justify-self: center; }
+    .cropped { justify-self: center; width: 100%; max-width: 400px; height: 560px; overflow: hidden; border-radius: 34px; }
+    .cropped img { border-radius: 0; max-width: none; margin-top: 0; }
+
+    .rest { background: var(--card); padding: 80px 0; margin-top: 56px; }
+    .rest h2 { font-size: clamp(30px, 3.2vw, 40px); font-weight: 700; }
+    dl { margin: 32px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 48px; }
+    dt { font: 600 20px var(--display); }
+    dd { margin: 4px 0 0; color: var(--soft); font-size: 17px; }
+
+    .end { background: var(--purse); color: #fff; padding: 72px 0; transition: background-color .4s; }
+    .end .wrap { display: flex; flex-wrap: wrap; gap: 28px 64px; align-items: center; justify-content: space-between; }
+    .end h2 { font-size: clamp(30px, 3.4vw, 44px); font-weight: 700; }
+    .end p { margin-top: 12px; color: #ffffffd9; max-width: 48ch; }
+
     @media (max-width: 900px) {
-      main { grid-template-columns: minmax(0, 1fr); gap: 44px; padding: 28px 20px 48px; min-height: 0; }
-      h1 { margin-top: 24px; }
-      .phone { width: min(392px, 100%); height: 760px; margin: 0 auto; padding: 8px; border-radius: 40px; }
-      .phone iframe { border-radius: 33px; }
-      .only-small { display: inline-block; }
-      dl div { grid-template-columns: 104px 1fr; }
+      .wrap { padding: 0 20px; }
+      .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-bottom: 48px; }
+      .phone { width: min(380px, 100%); height: 740px; margin: 0 auto; padding: 8px; border-radius: 44px; }
+      .phone iframe { border-radius: 37px; }
+      .parts { padding-block: 64px 16px; gap: 64px; }
+      .part { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .part:nth-child(even) > div { order: 0; }
+      .cropped { height: 480px; }
+      dl { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .rest, .end { padding: 56px 0; }
     }
+    @media (prefers-reduced-motion: reduce) { .hero, .end { transition: none; } }
   </style>
 </head>
 <body>
-  <main>
-    <section>
-      <div class="brand"><img src="app/app-icon.png" alt="" width="40" height="40">Pursebook</div>
-      <h1>Know where your money went.</h1>
-      <p>Pursebook is a budget app for Android. Type an amount, pick a category, and the expense is saved. Everything stays on your phone, with no account.</p>
-      <div class="actions">
-        <a class="button" href="Pursebook.apk" download>Download the APK</a>
-        <a class="button plain only-small" href="app/?demo=1">Open the demo full screen</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 64 64">
+      <path d="M30.6 25H14.2C8.4 28.4 4.6 35.6 4.6 43.4c0 6.3 3.4 9.9 9.4 9.9 6.2 0 11.9.9 16.6 4.7zM33.4 25h16.4c5.8 3.4 9.6 10.6 9.6 18.4 0 6.3-3.4 9.9-9.4 9.9-6.2 0-11.9.9-16.6 4.7z" />
+      <path d="M13.5 19.8h37" fill="none" stroke="#ffb81c" stroke-width="4.4" stroke-linecap="round" />
+      <circle cx="27.6" cy="11.6" r="4.9" fill="#ffb81c" /><circle cx="36.4" cy="11.6" r="4.9" fill="#ffb81c" />
+    </symbol>
+  </svg>
+
+  <header class="hero">
+    <div class="wrap">
+      <div class="bar">
+        <svg fill="#fbeef6"><use href="#mark" /></svg>Pursebook
+        <a href="https://github.com/bobothemomo/pursebook">Source on GitHub</a>
       </div>
-      <p class="small">Version 1.0.0, for Android 7 and later.</p>
-      <dl>
-        <div><dt>Credit cards</dt><dd>Debt, remaining limit and days left until the statement closes.</dd></div>
-        <div><dt>Installments</dt><dd>Split a purchase and see what the coming months owe.</dd></div>
-        <div><dt>Reports</dt><dd>Spending by category, day and payment source.</dd></div>
-        <div><dt>Input</dt><dd>Keypad, voice, or a home screen widget.</dd></div>
-        <div><dt>Backup</dt><dd>A file on your phone, or your own Google Sheet.</dd></div>
-        <div><dt>Languages</dt><dd>English, Turkish, Spanish, French, Chinese and Hindi.</dd></div>
-      </dl>
+      <div>
+        <h1>See what's left before you spend it.</h1>
+        <p class="lead">Pursebook is a budget app for Android. Its purse empties as the month goes on, so one look tells you how much is left and what that means per day.</p>
+        <div class="actions">
+          <a class="button" href="Pursebook.apk" download>Download the APK</a>
+          <a class="plain" href="app/?demo=1">Open the demo full screen</a>
+        </div>
+        <p class="fine">Version 2.0.0, for Android 7 and later. No account.</p>
+        <fieldset>
+          <legend>Pick your purse</legend>
+          <div class="purses">
+            <label><input type="radio" name="purse" value="plum" checked><span><svg fill="#5c1f50"><use href="#mark" /></svg></span>Plum</label>
+            <label><input type="radio" name="purse" value="pine"><span><svg fill="#10513d"><use href="#mark" /></svg></span>Pine</label>
+            <label><input type="radio" name="purse" value="denim"><span><svg fill="#263f6b"><use href="#mark" /></svg></span>Denim</label>
+            <label><input type="radio" name="purse" value="brick"><span><svg fill="#86321c"><use href="#mark" /></svg></span>Brick</label>
+          </div>
+        </fieldset>
+      </div>
+      <div>
+        <div class="phone"><iframe id="demo" src="app/?demo=1" title="Pursebook running with sample data" allow="microphone; clipboard-write"></iframe></div>
+        <p class="hint">This is the real app with sample data. Tap around.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap parts">
+    <section class="part">
+      <div>
+        <h2>Type it, say it, or repeat it</h2>
+        <p>The amount goes in on a large keypad and the category is one tap on a coin. You can also say "coffee 4.75 by card". Things you buy often wait at the top, ready to add again.</p>
+      </div>
+      <div class="cropped"><img src="shots/add.webp" width="975" height="2110" alt="Add screen with $18.50 typed, the Coffee category selected and a keypad below" loading="lazy"></div>
     </section>
-    <section aria-label="Live demo">
-      <div class="phone"><iframe src="app/?demo=1" title="Pursebook running with sample data" allow="microphone; clipboard-write"></iframe></div>
-      <p class="small under">This is the real app with sample data. Tap around.</p>
+    <section class="part">
+      <div>
+        <h2>Know what is about to leave</h2>
+        <p>Card statements, installments and subscriptions share one list, sorted by the day they are due. A purchase you split today shows up in the months that will pay for it.</p>
+      </div>
+      <img src="shots/upcoming.webp" width="895" height="681" alt="Coming up list with a card statement, a laptop installment and Netflix, each with its date and amount" loading="lazy">
+    </section>
+    <section class="part">
+      <div>
+        <h2>Limits only where you need them</h2>
+        <p>Set one budget for the month, then add limits to the categories that tend to run away. The app shows what you usually spend on each and tells you when you reach 80%.</p>
+      </div>
+      <img src="shots/limits.webp" width="895" height="781" alt="Spending bars for groceries, transport, food and coffee against their limits" loading="lazy">
+    </section>
+    <section class="part">
+      <div>
+        <h2>The month as a calendar</h2>
+        <p>Darker days cost more. Tap one to see what was bought, or go back a few months and look for the pattern.</p>
+      </div>
+      <img src="shots/calendar.webp" width="895" height="844" alt="December calendar with days shaded by how much was spent" loading="lazy">
     </section>
   </main>
+
+  <section class="rest">
+    <div class="wrap">
+      <h2>Also inside</h2>
+      <dl>
+        <div><dt>Credit cards</dt><dd>Debt, limit, the open statement and its due date for each card.</dd></div>
+        <div><dt>Reports</dt><dd>Any period by category and payment source, compared with last month.</dd></div>
+        <div><dt>Investments</dt><dd>What you put in, what it is worth now, and what you gained by selling.</dd></div>
+        <div><dt>Home screen widget</dt><dd>Add an expense without opening the app.</dd></div>
+        <div><dt>Export and backup</dt><dd>A CSV for Excel, a backup file, or a copy in your own Google Sheet.</dd></div>
+        <div><dt>Six languages</dt><dd>English, Turkish, Spanish, French, Chinese and Hindi, in light and dark.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <footer class="end">
+    <div class="wrap">
+      <div>
+        <h2>Your entries stay on your phone.</h2>
+        <p>They leave it only when you export them or set up your own Google Sheet backup. Voice input uses your phone's speech service.</p>
+      </div>
+      <a class="button" href="Pursebook.apk" download>Download the APK</a>
+    </div>
+  </footer>
+
+  <script>
+    // The picked purse colours this page and the running demo.
+    const demo = document.getElementById('demo');
+    const saved = document.querySelector(`input[value="${localStorage.getItem('pursebook_purse_v1')}"]`);
+    if (saved) {
+      saved.checked = true;
+      document.documentElement.dataset.purse = saved.value;
+    }
+    document.querySelectorAll('input[name="purse"]').forEach((input) =>
+      input.addEventListener('change', () => {
+        document.documentElement.dataset.purse = input.value;
+        demo.contentWindow.postMessage({ purse: input.value }, location.origin);
+      }));
+  </script>
 </body>
 </html>

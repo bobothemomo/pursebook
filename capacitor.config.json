@@ -8,11 +8,11 @@
   "plugins": {
     "StatusBar": {
       "overlaysWebView": false,
-      "backgroundColor": "#0f172b"
+      "backgroundColor": "#ebe5ed"
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_notification",
-      "iconColor": "#10b981"
+      "iconColor": "#5c1f50"
     }
   }
 }
