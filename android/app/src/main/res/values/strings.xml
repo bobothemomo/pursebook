@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pursebook</string>
+    <string name="title_activity_main">Pursebook</string>
+    <string name="package_name">com.bobothemomo.pursebook</string>
+    <string name="custom_url_scheme">com.bobothemomo.pursebook</string>
+    <string name="widget_name">Quick Expense</string>
+    <string name="widget_description">Add an expense from the home screen without opening the app.</string>
+</resources>

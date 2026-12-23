@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pursebook, a budget app for Android</title>
+  <meta name="description" content="Pursebook tracks spending, credit cards, income and investments on your phone. Try it in the browser or download the APK.">
+  <link rel="icon" href="app/favicon.png">
+  <style>
+    :root {
+      --paper: #eef2f7;
+      --ink: #14213a;
+      --soft: #55627a;
+      --line: #cdd6e3;
+      --blue: #2563eb;
+      --blue-dark: #1b4fc4;
+      --case: #0c1424;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+    main {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 48px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 392px;
+      gap: 72px;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 650; font-size: 19px; }
+    .brand img { width: 40px; height: 40px; border-radius: 10px; }
+    h1 { font-size: clamp(34px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -0.025em; margin: 30px 0 16px; max-width: 15ch; }
+    p { margin: 0; color: var(--soft); max-width: 46ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 10px; }
+    .button { display: inline-block; padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--blue); background: var(--blue); color: #fff; }
+    .button:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+    .button.plain { background: transparent; color: var(--ink); border-color: var(--line); }
+    .button.plain:hover { border-color: var(--ink); }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .small { font-size: 14px; }
+    dl { margin: 40px 0 0; border-top: 1px solid var(--line); }
+    dl div { display: grid; grid-template-columns: 128px 1fr; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    dt { font-weight: 600; }
+    dd { margin: 0; color: var(--soft); }
+    .phone { width: 392px; height: 812px; padding: 11px; border-radius: 50px; background: var(--case); box-shadow: 0 30px 60px -28px rgba(20, 33, 58, 0.55); }
+    .phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 40px; background: #f3f4f6; }
+    .under { text-align: center; margin: 16px auto 0; }
+    .only-small { display: none; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: minmax(0, 1fr); gap: 44px; padding: 28px 20px 48px; min-height: 0; }
+      h1 { margin-top: 24px; }
+      .phone { width: min(392px, 100%); height: 760px; margin: 0 auto; padding: 8px; border-radius: 40px; }
+      .phone iframe { border-radius: 33px; }
+      .only-small { display: inline-block; }
+      dl div { grid-template-columns: 104px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <div class="brand"><img src="app/app-icon.png" alt="" width="40" height="40">Pursebook</div>
+      <h1>Know where your money went.</h1>
+      <p>Pursebook is a budget app for Android. Type an amount, pick a category, and the expense is saved. Everything stays on your phone, with no account.</p>
+      <div class="actions">
+        <a class="button" href="Pursebook.apk" download>Download the APK</a>
+        <a class="button plain only-small" href="app/?demo=1">Open the demo full screen</a>
+      </div>
+      <p class="small">Version 1.0.0, for Android 7 and later.</p>
+      <dl>
+        <div><dt>Credit cards</dt><dd>Debt, remaining limit and days left until the statement closes.</dd></div>
+        <div><dt>Installments</dt><dd>Split a purchase and see what the coming months owe.</dd></div>
+        <div><dt>Reports</dt><dd>Spending by category, day and payment source.</dd></div>
+        <div><dt>Input</dt><dd>Keypad, voice, or a home screen widget.</dd></div>
+        <div><dt>Backup</dt><dd>A file on your phone, or your own Google Sheet.</dd></div>
+        <div><dt>Languages</dt><dd>English, Turkish, Spanish, French, Chinese and Hindi.</dd></div>
+      </dl>
+    </section>
+    <section aria-label="Live demo">
+      <div class="phone"><iframe src="app/?demo=1" title="Pursebook running with sample data" allow="microphone; clipboard-write"></iframe></div>
+      <p class="small under">This is the real app with sample data. Tap around.</p>
+    </section>
+  </main>
+</body>
+</html>
