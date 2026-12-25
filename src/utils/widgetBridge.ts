@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Category, Transaction } from '../types';
 
 export interface WidgetBridgePlugin {
+  requestMicrophone(): Promise<{ granted: boolean }>;
   getPendingTransactions(): Promise<{ transactions: any[] }>;
   clearPendingTransactions(): Promise<void>;
   syncCategories(options: { categories: Array<{ id: string; name: string }>; currency: string }): Promise<void>;
@@ -10,6 +11,12 @@ export interface WidgetBridgePlugin {
 }
 
 const WidgetBridge = registerPlugin<WidgetBridgePlugin>('WidgetBridge');
+
+/** Asks for the microphone on Android. A browser asks by itself when listening starts. */
+export async function requestMicrophone(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return true;
+  return (await WidgetBridge.requestMicrophone()).granted;
+}
 
 /**
  * Writes a file through the Android "Save as" screen.

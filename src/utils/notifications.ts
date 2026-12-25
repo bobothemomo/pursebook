@@ -104,7 +104,7 @@ export async function sendTestNotification(
             body,
             channelId: REMINDER_CHANNEL_ID,
             smallIcon: 'ic_stat_notification',
-            iconColor: '#10b981',
+            iconColor: '#5c1f50',
             schedule: {
               at: new Date(Date.now() + 1000),
               allowWhileIdle: true,
@@ -187,7 +187,7 @@ export async function syncNotificationSchedule(
         body: notifBody,
         channelId: REMINDER_CHANNEL_ID,
         smallIcon: 'ic_stat_notification',
-        iconColor: '#10b981',
+        iconColor: '#5c1f50',
         schedule: {
           on: {
             hour,
@@ -204,7 +204,7 @@ export async function syncNotificationSchedule(
         body: notifBody,
         channelId: REMINDER_CHANNEL_ID,
         smallIcon: 'ic_stat_notification',
-        iconColor: '#10b981',
+        iconColor: '#5c1f50',
         schedule: {
           on: {
             hour: hour2,
@@ -221,7 +221,7 @@ export async function syncNotificationSchedule(
         body: notifBody,
         channelId: REMINDER_CHANNEL_ID,
         smallIcon: 'ic_stat_notification',
-        iconColor: '#10b981',
+        iconColor: '#5c1f50',
         schedule: {
           on: {
             weekday: 1, // Sunday
@@ -239,7 +239,7 @@ export async function syncNotificationSchedule(
         body: notifBody,
         channelId: REMINDER_CHANNEL_ID,
         smallIcon: 'ic_stat_notification',
-        iconColor: '#10b981',
+        iconColor: '#5c1f50',
         schedule: {
           on: {
             day: 1,
@@ -257,7 +257,7 @@ export async function syncNotificationSchedule(
         body: notifBody,
         channelId: REMINDER_CHANNEL_ID,
         smallIcon: 'ic_stat_notification',
-        iconColor: '#10b981',
+        iconColor: '#5c1f50',
         schedule: {
           on: {
             hour,

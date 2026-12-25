@@ -140,7 +140,7 @@ export function seedDemoData() {
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const startDate = at(MONTHS - 1, 1).toISOString();
   const recurring: RecurringExpense[] = [
-    { id: 'demo-rec-1', title: 'Netflix', amount: 15.49, categoryId: 'cat-bills', sourceType: 'credit_card', cardId: 'card-main', dayOfMonth: 7, startDate, lastProcessedMonth: thisMonth, isActive: true, createdAt: startDate },
+    { id: 'demo-rec-1', title: 'Streaming', amount: 15.49, categoryId: 'cat-bills', sourceType: 'credit_card', cardId: 'card-main', dayOfMonth: 7, startDate, lastProcessedMonth: thisMonth, isActive: true, createdAt: startDate },
     { id: 'demo-rec-2', title: 'Gym Membership', amount: 39, categoryId: 'cat-care', sourceType: 'credit_card', cardId: 'card-main', dayOfMonth: 16, startDate, lastProcessedMonth: thisMonth, isActive: true, createdAt: startDate },
   ];
 

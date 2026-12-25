@@ -1,5 +1,6 @@
 package com.bobothemomo.pursebook;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -10,10 +11,13 @@ import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,10 +25,30 @@ import org.json.JSONObject;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-@CapacitorPlugin(name = "WidgetBridge")
+@CapacitorPlugin(
+    name = "WidgetBridge",
+    permissions = @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+)
 public class WidgetBridgePlugin extends Plugin {
 
     private String pendingFileContent;
+
+    /** Voice input asks for the microphone when it is first used, not when the app opens. */
+    @PluginMethod
+    public void requestMicrophone(PluginCall call) {
+        if (getPermissionState("microphone") == PermissionState.GRANTED) {
+            microphoneResult(call);
+        } else {
+            requestPermissionForAlias("microphone", call, "microphoneResult");
+        }
+    }
+
+    @PermissionCallback
+    private void microphoneResult(PluginCall call) {
+        JSObject res = new JSObject();
+        res.put("granted", getPermissionState("microphone") == PermissionState.GRANTED);
+        call.resolve(res);
+    }
 
     /**
      * A WebView cannot download files, so backups go through the Android "Save as" screen.

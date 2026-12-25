@@ -5,64 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy - Pursebook</title>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
-        h1, h2 { color: #5c1f50; }
-        .footer {
-            margin-top: 3rem;
-            font-size: 0.875rem;
-            color: #666;
-            border-top: 1px solid #eaeaea;
-            padding-top: 1rem;
-        }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #211827; max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+        h1, h2 { color: #5c1f50; line-height: 1.25; }
+        h2 { margin-top: 2rem; font-size: 1.2rem; }
+        a { color: #5c1f50; }
+        hr { margin: 3rem 0; border: 0; border-top: 1px solid #ddd3e0; }
     </style>
 </head>
 <body>
+    <h1>Pursebook privacy policy</h1>
+    <p>Last updated: 26 December 2026</p>
+    <p>This policy covers Pursebook, an Android budget app (com.bobothemomo.pursebook) published by bobothemomo.</p>
 
-    <h1>Privacy Policy</h1>
-    <p><strong>Last Updated:</strong> December 2026</p>
+    <h2>What the app stores</h2>
+    <p>Pursebook stores what you type in: income, expenses, categories, budgets, recurring payments, investments, and the name, last four digits, limit and dates of the cards you add. It never asks for a full card number or a bank login.</p>
+    <p>This data stays on your phone. There is no account, no advertising and no analytics. The developer has no server and never receives your data.</p>
 
-    <h2>1. Data Collection and Usage</h2>
-    <p>This application ("Pursebook") stores income, expense, recurring bills, investment portfolio, and credit card records entered by users <strong>strictly on your device's local storage</strong>. None of your financial records are tracked, monitored, or transmitted to any remote servers operated by the developer or third parties.</p>
+    <h2>When data leaves your phone</h2>
+    <ul>
+        <li><strong>Your own Google Sheet (optional, off by default).</strong> If you connect one, the app sends your entries over HTTPS from your phone to the Google Apps Script address you entered. Google handles that data under its own privacy policy. You can disconnect it in settings.</li>
+        <li><strong>Voice input (optional).</strong> When you tap the microphone, the speech service on your phone, usually from Google, turns your voice into text. That service may process the audio online under its own privacy policy. Pursebook uses only the text and does not keep the audio.</li>
+        <li><strong>Android backup.</strong> If backup is turned on in your phone settings, Android may include the app's data in the backup of your Google account.</li>
+        <li><strong>Files you export.</strong> CSV and backup files go where you choose to save them.</li>
+    </ul>
+    <p>Your data is not sold and not shared with anyone else.</p>
 
-    <h2>2. Optional Google Sheets & Local Backup</h2>
-    <p>Users may voluntarily configure cloud backup via their personal Google Sheets account. When configured, data transmissions happen directly and encrypted (HTTPS) between your mobile device and your own Google Apps Script webhook. No developer or intermediary server receives or accesses this data. Users can also export/import full JSON backup files locally at any time.</p>
+    <h2>Permissions</h2>
+    <ul>
+        <li><strong>Microphone:</strong> only for voice input, asked the first time you use it.</li>
+        <li><strong>Notifications:</strong> the optional reminder to enter your expenses, scheduled on the phone.</li>
+        <li><strong>Run at startup:</strong> restores that reminder after a restart.</li>
+        <li><strong>Internet:</strong> only for the optional features above.</li>
+    </ul>
 
-    <h2>3. Permissions</h2>
-    <p>The application may request local notification permissions solely to provide reminders for credit card payment deadlines, billing cycles, or scheduled recurring payments. These notifications are scheduled locally on your device without external push servers.</p>
+    <h2>Keeping and deleting data</h2>
+    <p>Your data stays on the phone until you delete it. Use the reset option in settings, or uninstall the app. Data in your own Google Sheet, exported files and Android backups has to be deleted there.</p>
 
-    <h2>4. Data Security & Deletion</h2>
-    <p>Because your data is stored exclusively on your device, you have complete authority over it. You can permanently delete all records at any time directly through the application's "Reset All Data" option in settings or by clearing the application storage via your device settings.</p>
+    <h2>Children</h2>
+    <p>Pursebook is not directed at children.</p>
 
-    <h2>5. Changes</h2>
-    <p>This privacy policy may be updated periodically to reflect new features. The latest version will always remain accessible inside the app and at this address.</p>
+    <h2>Changes and contact</h2>
+    <p>If this policy changes, the new version and its date will appear on this page. For questions, <a href="https://github.com/bobothemomo/pursebook/issues">open an issue on GitHub</a>. Issues are public, so please leave out financial details.</p>
 
+    <hr>
 
-    <hr style="margin-top: 3rem; border:0; border-top: 1px solid #eaeaea;">
-
-    <h1>Terms of Use</h1>
-
-    <h2>1. Provision of Service</h2>
-    <p>This application is a personal tool designed for users to track their own budgets. The tool provided is presented "as is" without any warranty.</p>
-
-    <h2>2. Disclaimer</h2>
-    <p>The developer of the application cannot be held responsible for any data loss, miscalculations, or any direct/indirect financial loss that may occur during the use of the application.</p>
-
-    <h2>3. Accuracy</h2>
-    <p>The accuracy of the data entered into the application is entirely the responsibility of the user.</p>
-
-    <h2>4. Right of Use</h2>
-    <p>By downloading the application, you agree to these terms. If you do not agree to the terms, please do not use the application.</p>
-
-    <div class="footer">
-        <p>Prepared for Pursebook.</p>
-    </div>
-
+    <h1>Terms of use</h1>
+    <p>Pursebook is a personal tool for tracking your own budget. It is provided as is, without any warranty, and it does not give financial advice.</p>
+    <p>You are responsible for the accuracy of what you enter. The developer is not liable for data loss, miscalculations or financial loss that comes from using the app.</p>
 </body>
 </html>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { tt } from '../i18n/text';
 import { getSpeechRecognitionLocale } from './voiceParser';
+import { requestMicrophone } from './widgetBridge';
 
 /** Speech to text. onText runs on every partial result, so the form fills while the user talks. */
 export function useVoice(onText: (transcript: string) => void) {
@@ -13,7 +14,7 @@ export function useVoice(onText: (transcript: string) => void) {
 
   useEffect(() => () => recognition.current?.abort(), []);
 
-  const start = () => {
+  const start = async () => {
     setTranscript('');
     setError(null);
     const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -21,6 +22,7 @@ export function useVoice(onText: (transcript: string) => void) {
     if (!window.isSecureContext) return setError(tt('Browsers only allow the microphone on localhost or HTTPS pages.'));
 
     recognition.current?.abort();
+    if (!(await requestMicrophone())) return setError(tt('Microphone access is blocked. Allow it in your browser or phone settings and try again.'));
     const r = new Recognition();
     r.continuous = false; // one sentence at a time
     r.interimResults = true;
